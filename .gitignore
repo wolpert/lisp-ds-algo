@@ -1,0 +1,7 @@
+# Compiled Lisp (ASDF normally writes these to ~/.cache/common-lisp/,
+# but a bare compile-file at the REPL writes them next to the source)
+*.fasl
+
+# Emacs auto-save and lock files
+\#*\#
+.#*
