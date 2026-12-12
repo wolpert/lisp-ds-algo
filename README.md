@@ -1,8 +1,12 @@
 # lisp-ds-algo
 
 Data structures and algorithms in Common Lisp, written test-first as a way
-to relearn the language. See [PLAN.md](PLAN.md) for the toolchain, Emacs
-setup, and curriculum.
+to relearn the language.
+
+**Start with [docs/introduction.md](docs/introduction.md)**, then work
+through the lessons in `docs/`, beginning with
+[Topic 0](docs/topic-00-build-and-debug.md). [PLAN.md](PLAN.md) records
+the toolchain decisions and the full curriculum.
 
 ## Requirements
 

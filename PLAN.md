@@ -207,6 +207,7 @@ Ordered so each topic also introduces a new piece of the language.
 
 | #  | Topic                                   | Lisp concepts practiced |
 |----|-----------------------------------------|-------------------------|
+| 0  | Build system and debugger ([lesson](docs/topic-00-build-and-debug.md)) | ASDF, packages/exports, FiveAM, SLIME debugger and restarts |
 | 1  | List utilities (reverse, flatten, my-mapcar, folds) | recursion, `cons`/`car`/`cdr`, tail calls, `labels` |
 | 2  | Stack and queue                         | `defstruct`, closures, `push`/`pop`, setf places |
 | 3  | Dynamic array                           | `make-array` with `:adjustable`/`:fill-pointer`, `vector-push-extend` |

@@ -16,7 +16,6 @@
     (stack-push 1 s)
     (stack-push 2 s)
     (stack-push 3 s)
-    (stack-push 4 s)
     (is (= 3 (stack-size s)))
     (is (= 3 (stack-peek s)))
     (is (equal '(3 2 1)
