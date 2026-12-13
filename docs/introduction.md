@@ -16,26 +16,26 @@ use a new part of Common Lisp:
 
 | #  | Topic | Lisp you'll practice |
 |----|-------|----------------------|
-| 0  | [The build system and the debugger](topic-00-build-and-debug.md) | ASDF systems, packages and exports, FiveAM, the SLIME debugger, restarts |
-| 1  | List utilities | recursion, `cons`/`car`/`cdr`, `labels` |
-| 2  | Stack and queue | `defstruct`, closures, setf places |
-| 3  | Dynamic array | adjustable arrays, fill pointers |
-| 4  | Elementary sorts | `loop`, `rotatef`, `:key`/`:test` arguments |
-| 5  | Merge sort, quicksort | recursion on vectors, `&key` defaults |
-| 6  | Linked lists | `defclass`, generic functions, `print-object` |
-| 7  | Hash table | `sxhash`, conditions and restarts |
-| 8  | Binary heap | comparators, type declarations |
-| 9  | BST, then AVL or red-black | CLOS inheritance, method combination |
-| 10 | Trie | nested hash tables, strings |
-| 11 | Union-find | optimization declarations, profiling |
-| 12 | Graph traversal | adjacency representations, `loop` collecting |
-| 13 | Shortest paths | reusing earlier code across packages |
-| 14 | Dynamic programming | writing a memoization **macro** |
-| 15 | String algorithms | `char` vs `aref`, `simple-string` |
-| 16 | Iteration protocol | generic functions as an interface |
+| 0 | [The build system and the debugger](topic-00-build-and-debug.md) | ASDF systems, packages and exports, FiveAM, the SLIME debugger, restarts |
+| 1 | [List utilities](topic-01-lists.md) | recursion, `cons`/`car`/`cdr`, tail calls, `labels`, folds |
+| 2 | [Stack and queue](topic-02-stack-and-queue.md) | `define-condition`, `defstruct` options, setf functions, tail pointers |
+| 3 | [Dynamic array](topic-03-dynamic-array.md) | `make-array`, `replace`, adjustable arrays and fill pointers |
+| 4 | [Elementary sorts](topic-04-elementary-sorts.md) | `loop`, `rotatef`, `:key` arguments, stability |
+| 5 | [Merge sort, quicksort, binary search](topic-05-merge-and-quick-sort.md) | recursion on index ranges, displaced arrays, `labels` |
+| 6 | [Linked lists](topic-06-linked-lists.md) | `defclass`, generic functions, `print-object` |
+| 7 | [Hash table](topic-07-hash-table.md) | `sxhash`, `restart-case`, `handler-bind`, `use-value`/`store-value` |
+| 8 | [Binary heap](topic-08-binary-heap.md) | index arithmetic, type declarations vs `check-type` |
+| 9 | [Search trees (BST, AVL)](topic-09-search-trees.md) | CLOS inheritance, `:before`/`:after`/`:around` methods |
+| 10 | [Trie](topic-10-trie.md) | strings and characters, CL hash tables, `maphash` |
+| 11 | [Union-find](topic-11-union-find.md) | optimization declarations, `disassemble`, `sb-sprof` |
+| 12 | [Graph traversal](topic-12-graph-traversal.md) | `equal` hash tables, BFS/DFS, topological sort |
+| 13 | [Shortest paths](topic-13-shortest-paths.md) | a second package, local nicknames, Dijkstra, Bellman-Ford |
+| 14 | [Dynamic programming](topic-14-dynamic-programming.md) | `defmacro`, backquote, `gensym`, a memoization macro |
+| 15 | [String search](topic-15-string-search.md) | `char`/`schar`/`aref`, `simple-string`, KMP, Rabin-Karp |
+| 16 | [Iteration protocol](topic-16-iteration-protocol.md) | protocols with generic functions, methods on built-in classes |
 
-Only Topic 0 is written so far. The rest are planned in
-[`PLAN.md`](../PLAN.md) and will be added here as they are written.
+Each topic builds on the code from the ones before it, so work through
+them in order.
 
 **The workflow.** Just as important as the language: working the Lisp way,
 inside a running program. You'll get used to compiling one function at a

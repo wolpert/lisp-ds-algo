@@ -203,6 +203,11 @@ in the REPL makes every `C-c C-c` on a `test` form run it immediately.
 
 ## Phase 4: Curriculum
 
+> The lessons in [`docs/`](docs/introduction.md) are now the source of
+> truth for the curriculum. The table below is the original plan; the
+> written lessons refined some topics (for example, conditions start in
+> Topic 2, and Topic 13 introduces a second package).
+
 Ordered so each topic also introduces a new piece of the language.
 
 | #  | Topic                                   | Lisp concepts practiced |

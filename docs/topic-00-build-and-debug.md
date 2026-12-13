@@ -16,7 +16,7 @@ By the end you will be able to:
   `make test`, and explain why both exist.
 - Read `ds-algo.asd` and know what happens when its file order is wrong.
 - Add a public function: export it, test it, implement it.
-- Change existing behaviour test-first.
+- Change existing behavior test-first.
 - Read a debugger backtrace, inspect locals in a frame, fix the code, and
   resume the program without starting over.
 - Use trace, the inspector, macro expansion, cross-reference and the
@@ -134,7 +134,7 @@ a broken build.
 
 ---
 
-## Part 3: Change behaviour, test first
+## Part 3: Change behavior, test first
 
 Popping an empty stack returns `NIL` today. That's ambiguous: was the
 stack empty, or did someone push `NIL`? Make it signal an error instead.
@@ -153,7 +153,7 @@ stack empty, or did someone push `NIL`? Make it signal an error instead.
 
    Put the cursor in the `test` form and press `C-c C-c`. Run
    `(run! 'stack-starts-empty)`. It fails with *"Failed to signal a
-   ERROR"*. Good: the test proves the old behaviour is gone once it
+   ERROR"*. Good: the test proves the old behavior is gone once it
    passes.
 
 2. **Green.** In `src/stack.lisp`, change `stack-pop` so it calls
@@ -171,7 +171,7 @@ stack empty, or did someone push `NIL`? Make it signal an error instead.
 it a condition type of its own, so callers can handle exactly the
 empty-stack case.
 
-**Checkpoint:** `(run! 'stack-suite)` is green with the new behaviour.
+**Checkpoint:** `(run! 'stack-suite)` is green with the new behavior.
 
 ---
 
@@ -200,7 +200,7 @@ could `setf` an element and silently change the stack.
 ### Sidebar: what "export first" protects you from
 
 Do it the wrong way round once, on purpose, with a function that doesn't
-exist yet, so you recognise the error when it happens by accident:
+exist yet, so you recognize the error when it happens by accident:
 
 1. In `tests/stack-tests.lisp`, add a scratch test that calls a
    not-yet-exported `stack-clear`:
@@ -493,5 +493,5 @@ plus the two `stack-pop-n` tests from Part 5, and the `signals` change in
 
 ## Next
 
-Topic 1, list utilities: recursion, `cons` cells, and `labels`. (Not
-written yet.)
+[Topic 1: list utilities](topic-01-lists.md): recursion, `cons` cells,
+and `labels`.
