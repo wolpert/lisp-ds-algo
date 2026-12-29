@@ -1,0 +1,28 @@
+# Master file for the Info manual; build it with `make info`.
+# To read the lessons themselves, start from introduction.org.
+#+TITLE: Data Structures and Algorithms in Common Lisp
+#+OPTIONS: H:4 ^:nil -:nil toc:nil author:nil
+#+TEXINFO_FILENAME: ds-algo.info
+#+TEXINFO_DIR_CATEGORY: Lisp
+#+TEXINFO_DIR_NAME: DS-Algo: (ds-algo)
+#+TEXINFO_DIR_DESC: Data structures and algorithms in Common Lisp
+
+# The order here is the chapter order. Add a line for each new lesson.
+#+INCLUDE: "introduction.org"
+#+INCLUDE: "topic-00-build-and-debug.org"
+#+INCLUDE: "topic-01-lists.org"
+#+INCLUDE: "topic-02-stack-and-queue.org"
+#+INCLUDE: "topic-03-dynamic-array.org"
+#+INCLUDE: "topic-04-elementary-sorts.org"
+#+INCLUDE: "topic-05-merge-and-quick-sort.org"
+#+INCLUDE: "topic-06-linked-lists.org"
+#+INCLUDE: "topic-07-hash-table.org"
+#+INCLUDE: "topic-08-binary-heap.org"
+#+INCLUDE: "topic-09-search-trees.org"
+#+INCLUDE: "topic-10-trie.org"
+#+INCLUDE: "topic-11-union-find.org"
+#+INCLUDE: "topic-12-graph-traversal.org"
+#+INCLUDE: "topic-13-shortest-paths.org"
+#+INCLUDE: "topic-14-dynamic-programming.org"
+#+INCLUDE: "topic-15-string-search.org"
+#+INCLUDE: "topic-16-iteration-protocol.org"

@@ -1,7 +1,9 @@
-# Topic 15: String search
-
-Find every place a short *pattern* occurs inside a long *text*. It is the
-job behind `grep`, a text editor's find box, and the DNA-matching code in a
+* Topic 15: String search
+:PROPERTIES:
+:CUSTOM_ID: topic-15-string-search
+:END:
+Find every place a short /pattern/ occurs inside a long /text/. It is the
+job behind ~grep~, a text editor's find box, and the DNA-matching code in a
 genetics lab, and it has a famously simple solution that is slow in the
 worst case, and two cleverer ones that are not.
 
@@ -9,14 +11,13 @@ You'll write three searchers (naive, Knuth-Morris-Pratt, and Rabin-Karp)
 that must all return exactly the same answers, and test them against each
 other. Then you'll look at the part Lisp makes especially visible: what
 the compiler can do with a string once you tell it exactly what kind of
-string it is, measured with `time`.
+string it is, measured with ~time~.
 
-Read the [introduction](introduction.md) if you haven't. This lesson needs
+Read the [[file:introduction.org][introduction]] if you haven't. This lesson needs
 nothing beyond the basics, but it builds on the habit from Topics 11 and 14
 of checking a fast algorithm against a slow, obviously correct one.
 
-## Goals
-
+** Goals
 By the end you will be able to:
 
 - Explain why naive search is O(n times m) in the worst case, and how KMP
@@ -24,70 +25,67 @@ By the end you will be able to:
 - Build the KMP prefix table and explain what each entry means.
 - Use a rolling hash with modular arithmetic, and say why you must still
   compare characters when the hashes match.
-- Explain the difference between `char`, `schar` and `aref`, and what a
-  `simple-string` declaration promises the compiler.
-- Benchmark with `time` and read the result without fooling yourself.
+- Explain the difference between ~char~, ~schar~ and ~aref~, and what a
+  ~simple-string~ declaration promises the compiler.
+- Benchmark with ~time~ and read the result without fooling yourself.
 - Read a type error in the SLIME debugger and find the offending value.
 
-## What you'll build
-
-In `src/strings.lisp`, package `DS-ALGO`. Every search returns a **list of
+** What you'll build
+In ~src/strings.lisp~, package ~DS-ALGO~. Every search returns a *list of
 the start indices of every match, ascending, overlapping matches
-included**. The empty pattern matches at every index from 0 to the length
-of the text (so, `(length text)` + 1 matches).
+included*. The empty pattern matches at every index from 0 to the length
+of the text (so, ~(length text)~ + 1 matches).
 
-| Name | Does |
-|------|------|
-| `(naive-search pattern text)` | Tries every alignment |
-| `(kmp-search pattern text)` | Knuth-Morris-Pratt, O(n + m) |
-| `(rabin-karp-search pattern text &key (modulus 1000000007))` | Rolling hash, verified; `modulus` is for testing collisions |
-| `(kmp-prefix-table pattern)` | The KMP table: a vector the same length as `pattern` |
+#+ATTR_TEXINFO: :columns 0.50 0.50
+| Name                                                         | Does                                                        |
+|--------------------------------------------------------------+-------------------------------------------------------------|
+| ~(naive-search pattern text)~                                | Tries every alignment                                       |
+| ~(kmp-search pattern text)~                                  | Knuth-Morris-Pratt, O(n + m)                                |
+| ~(rabin-karp-search pattern text &key (modulus 1000000007))~ | Rolling hash, verified; ~modulus~ is for testing collisions |
+| ~(kmp-prefix-table pattern)~                                 | The KMP table: a vector the same length as ~pattern~        |
 
 Decisions made for you:
 
-- Matching is case-sensitive and compares characters with `char=`.
-- All three accept any kind of string (simple or not, `base-char` or full
+- Matching is case-sensitive and compares characters with ~char=~.
+- All three accept any kind of string (simple or not, ~base-char~ or full
   Unicode).
-- A pattern longer than the text has no matches: `NIL`.
-- `rabin-karp-search` checks that `modulus` is a positive integer
-  (`check-type`).
+- A pattern longer than the text has no matches: ~NIL~.
+- ~rabin-karp-search~ checks that ~modulus~ is a positive integer
+  (~check-type~).
 
-## Before you start
-
-```sh
+** Before you start
+#+begin_src sh
 make test     # green, with Topics 0 to 14 done
-```
+#+end_src
 
----
+--------------
 
-## Concepts
-
-### Strings are vectors of characters
-
+** Concepts
+*** Strings are vectors of characters
 A string is a one-dimensional array whose elements are characters, so
 everything you know about vectors applies:
 
-```lisp
+#+begin_src lisp
 (length "hello")             ; => 5
 (char "hello" 1)             ; => #\e
 (aref "hello" 1)             ; => #\e
 (subseq "hello" 1 3)         ; => "el"
 (string= "hello" "help" :end1 3 :end2 3)   ; => T   (compare a part)
-```
+#+end_src
 
 Three accessors read one character:
 
-- **`aref`** works on any array.
-- **`char`** works on any string.
-- **`schar`** works only on a *simple* string.
+- *~aref~* works on any array.
+- *~char~* works on any string.
+- *~schar~* works only on a /simple/ string.
 
-What is a **simple** string? One that is not adjustable, has no fill
+What is a *simple* string? One that is not adjustable, has no fill
 pointer, and isn't displaced to another array: a plain, fixed block of
-characters. Almost every string you meet is simple: literals, `subseq`
-results, `format nil`, `string-upcase`. A string with a fill pointer
-(made with `make-array ... :fill-pointer`) is *not*:
+characters. Almost every string you meet is simple: literals, ~subseq~
+results, ~format nil~, ~string-upcase~. A string with a fill pointer
+(made with ~make-array ... :fill-pointer~) is /not/:
 
-```lisp
+#+begin_src lisp
 (simple-string-p "abc")                                 ; => T
 (simple-string-p (make-array 3 :element-type 'character
                                :adjustable t :fill-pointer 3
@@ -95,167 +93,161 @@ results, `format nil`, `string-upcase`. A string with a fill pointer
 (stringp (make-array 3 :element-type 'character
                        :adjustable t :fill-pointer 3
                        :initial-element #\a))           ; => T
-```
+#+end_src
 
-Why do the three exist at all? Speed. `char` has to check at run time which
+Why do the three exist at all? Speed. ~char~ has to check at run time which
 kind of string it was handed (simple? adjustable? displaced?) before it
-can find the element. `schar` skips that check.
+can find the element. ~schar~ skips that check.
 
-Here's the important and slightly surprising part: **the function you
-pick matters much less than what the compiler knows.** If you tell SBCL
-the argument is a `simple-string`, it generates direct memory reads for
-`aref`, `char` and `schar` alike. If you don't, all three go through a
+Here's the important and slightly surprising part: *the function you
+pick matters much less than what the compiler knows.* If you tell SBCL
+the argument is a ~simple-string~, it generates direct memory reads for
+~aref~, ~char~ and ~schar~ alike. If you don't, all three go through a
 slow generic path. You'll measure this in Part 4.
 
-### Type declarations as promises
+*** Type declarations as promises
+You met ~declare~ in Topics 8 and 11:
 
-You met `declare` in Topics 8 and 11:
-
-```lisp
+#+begin_src lisp
 (defun count-chars (s)
   (declare (simple-string s))
   (length s))
-```
+#+end_src
 
-A `declare` is a *promise* from you to the compiler. In SBCL at its
-default settings the promise is *checked* when the function is entered, so
+A ~declare~ is a /promise/ from you to the compiler. In SBCL at its
+default settings the promise is /checked/ when the function is entered, so
 a lie produces an error rather than a crash:
 
-```lisp
+#+begin_src lisp
 (count-chars "hello")     ; => 5
 (count-chars (make-array 3 :element-type 'character
                            :adjustable t :fill-pointer 3
                            :initial-element #\a))
 ;; The value "aaa" is not of type SIMPLE-STRING when binding S
-```
+#+end_src
 
 That is both a protection and a design problem. Your search functions
 should accept any string, but the fast code wants a simple one. The usual
-answer: **convert at the door**. `(coerce x 'simple-string)` returns `x`
+answer: *convert at the door*. ~(coerce x 'simple-string)~ returns ~x~
 itself, at no cost, if it is already simple, and copies it into a simple
 string otherwise. Inside, you can then declare freely.
 
-### Characters and `char-code`
-
+*** Characters and ~char-code~
 A character is a distinct type, not a small integer, but each has a
 numeric code:
 
-```lisp
+#+begin_src lisp
 (char-code #\a)        ; => 97
 (char-code #\A)        ; => 65
 (code-char 955)        ; => #\GREEK_SMALL_LETTER_LAMDA
-```
+#+end_src
 
-SBCL characters are Unicode, so codes go up to 1,114,111 (`char-code-limit`
-is 1,114,112). `char-code` turns a character into a number you can do
+SBCL characters are Unicode, so codes go up to 1,114,111 (~char-code-limit~
+is 1,114,112). ~char-code~ turns a character into a number you can do
 arithmetic on, which is what a hash function wants.
 
-### `mod`, and negative numbers
-
+*** ~mod~, and negative numbers
 Hashing is done "modulo a prime", keeping numbers small. Lisp has two
 remainder functions and they disagree on negatives:
 
-```lisp
+#+begin_src lisp
 (mod 7 5)       ; => 2
 (mod -3 5)      ; => 2    always between 0 and 4
 (rem -3 5)      ; => -3   takes the sign of the dividend
-```
+#+end_src
 
-`mod` always lands in `[0, modulus)` for a positive modulus, which is what
+~mod~ always lands in ~[0, modulus)~ for a positive modulus, which is what
 you want. SBCL integers don't overflow (they become bignums), so you can't
 corrupt a hash by multiplying too much, but you can make it slow; taking
-`mod` after every step keeps the numbers small enough for fast fixnum
+~mod~ after every step keeps the numbers small enough for fast fixnum
 arithmetic.
 
-### The three algorithms
-
-**Naive.** For every start position, compare the pattern with the text one
+*** The three algorithms
+*Naive.* For every start position, compare the pattern with the text one
 character at a time, stop at the first mismatch. Simple, and fine for
 ordinary text where mismatches come early. The worst case is a text like
-`aaaaaaaaaaaa...` and a pattern like `aaab`: every alignment matches the
+~aaaaaaaaaaaa...~ and a pattern like ~aaab~: every alignment matches the
 first few characters before failing. That's O(n times m).
 
-**Knuth-Morris-Pratt (KMP).** The naive search throws away what it learned
-from a partial match. Suppose you've matched `"abab"` of the pattern
-`"ababc"` against the text and the next character is wrong. You know the
-last four text characters are `abab`, so you know the *next* alignment
-worth trying begins at the text's `ab`; there's no need to look at those
-characters again. The **prefix table** says, for each prefix of the
+*Knuth-Morris-Pratt (KMP).* The naive search throws away what it learned
+from a partial match. Suppose you've matched ~"abab"~ of the pattern
+~"ababc"~ against the text and the next character is wrong. You know the
+last four text characters are ~abab~, so you know the /next/ alignment
+worth trying begins at the text's ~ab~; there's no need to look at those
+characters again. The *prefix table* says, for each prefix of the
 pattern, how far you can safely fall back.
 
-`table[i]` is the length of the longest *proper* prefix of `pattern[0..i]`
-(shorter than the whole thing) that is also a *suffix* of it. For
-`"ABABCABAB"`:
+~table[i]~ is the length of the longest /proper/ prefix of ~pattern[0..i]~
+(shorter than the whole thing) that is also a /suffix/ of it. For
+~"ABABCABAB"~:
 
-```
+#+begin_example
 index:    0 1 2 3 4 5 6 7 8
 pattern:  A B A B C A B A B
 table:    0 0 1 2 0 1 2 3 4
-```
+#+end_example
 
-Take index 7 (`ABABCABA`): the prefix `ABA` is also its suffix, length 3.
-The searcher keeps `k`, the number of pattern characters currently matched.
-On each text character: while `k > 0` and the next pattern character
-doesn't match, fall back with `k = table[k-1]`. If the character now
-matches, `k` grows by one. When `k` equals the pattern length you have a
-match ending here (its start is `i - m + 1`); then fall back one step,
-`k = table[k-1]`, to find overlapping matches. The text index never moves
+Take index 7 (~ABABCABA~): the prefix ~ABA~ is also its suffix, length 3.
+The searcher keeps ~k~, the number of pattern characters currently matched.
+On each text character: while ~k > 0~ and the next pattern character
+doesn't match, fall back with ~k = table[k-1]~. If the character now
+matches, ~k~ grows by one. When ~k~ equals the pattern length you have a
+match ending here (its start is ~i - m + 1~); then fall back one step,
+~k = table[k-1]~, to find overlapping matches. The text index never moves
 backward, so the total work is O(n); building the table is the same loop
 run on the pattern itself, O(m).
 
-**Rabin-Karp.** Give every window of `m` characters of the text a number (a
-*hash*), and compare it with the pattern's hash. Only when the numbers are
-equal do you look at the characters. The trick is a **rolling hash**: treat
+*Rabin-Karp.* Give every window of ~m~ characters of the text a number (a
+/hash/), and compare it with the pattern's hash. Only when the numbers are
+equal do you look at the characters. The trick is a *rolling hash*: treat
 the window as a number in base 256 (or any base), where the characters'
 codes are the digits:
 
-```
+#+begin_example
 hash("abc") = 97 * 256^2 + 98 * 256 + 99 = 6,382,179
-```
+#+end_example
 
 Moving the window one step right means removing the leading digit,
 shifting, and adding a new last digit:
 
-```
+#+begin_example
 new = (old - code(out) * 256^(m-1)) * 256 + code(in)
-```
+#+end_example
 
 All of it modulo a big prime, so the numbers stay small. Different strings
-can have the same hash (a *collision*), so a hash match is only a
-*candidate*; you confirm it by comparing the characters. That makes the
-answer always right and the speed *usually* O(n + m). Its real strength is
+can have the same hash (a /collision/), so a hash match is only a
+/candidate/; you confirm it by comparing the characters. That makes the
+answer always right and the speed /usually/ O(n + m). Its real strength is
 not single patterns, but searching for many patterns at once.
 
----
+--------------
 
-## Setup
+** Setup
+1. Create ~src/strings.lisp~ starting with ~(in-package :ds-algo)~.
 
-1. Create `src/strings.lisp` starting with `(in-package :ds-algo)`.
-2. Add `(:file "strings")` to the `ds-algo` system and `(:file
-   "strings-tests")` to `ds-algo/tests`, after the last entry of each.
-3. Create `tests/strings-tests.lisp`:
+2. Add ~(:file "strings")~ to the ~ds-algo~ system and ~(:file "strings-tests")~ to ~ds-algo/tests~, after the last entry of each.
 
-   ```lisp
+3. Create ~tests/strings-tests.lisp~:
+
+   #+begin_src lisp
    (in-package :ds-algo/tests)
 
    (def-suite strings-suite :in all-tests :description "String search tests.")
    (in-suite strings-suite)
-   ```
+   #+end_src
 
-4. Export under `;; string search`: `#:naive-search`, `#:kmp-search`,
-   `#:rabin-karp-search`, `#:kmp-prefix-table`.
+4. Export under ~;; string search~: ~#:naive-search~, ~#:kmp-search~,
+   ~#:rabin-karp-search~, ~#:kmp-prefix-table~.
 
----
+--------------
 
-## Part 1: Naive search
-
-### Tests first
-
+** Part 1: Naive search
+*** Tests first
 All three searches must behave identically, so write the tests once and
-run them over a *list of searchers*. Put this at the top of
-`tests/strings-tests.lisp`:
+run them over a /list of searchers/. Put this at the top of
+~tests/strings-tests.lisp~:
 
-```lisp
+#+begin_src lisp
 (defparameter *searchers* '(naive-search)
   "Names of the search functions. Each takes (pattern text) and returns the
 same list of start indices.")
@@ -264,18 +256,18 @@ same list of start indices.")
   "Run BODY once per search function, with VAR bound to it."
   `(dolist (,var *searchers*)
      ,@body))
-```
+#+end_src
 
-(Another small macro! `,var` and `,@body`, just like Topic 14. It's safe
-here: `var` is the *caller's* variable, so nothing is captured. You'll add
+(Another small macro! ~,var~ and ~,@body~, just like Topic 14. It's safe
+here: ~var~ is the /caller's/ variable, so nothing is captured. You'll add
 the other two names to the list as you write them; recompile the
-`defparameter` each time. `funcall` accepts a function's name as well as
+~defparameter~ each time. ~funcall~ accepts a function's name as well as
 the function itself, so a name that isn't defined yet is only a problem
 when it is actually called.)
 
 Then:
 
-```lisp
+#+begin_src lisp
 (test search-finds-one-match
   (for-each-searcher (search-fn)
     (is (equal '(4) (funcall search-fn "dog" "the dog sat")))
@@ -287,24 +279,29 @@ Then:
     (is (equal '(0 1 2) (funcall search-fn "aa" "aaaa")))
     (is (equal '(0 2 4) (funcall search-fn "aba" "abababa")))
     (is (equal '(0 1 2 3) (funcall search-fn "a" "aaaa")))))
-```
+#+end_src
 
 and more of the same shape:
 
 - No match: absent pattern, empty text, pattern longer than the text. All
-  return `NIL`.
+  return ~NIL~.
+
 - Edge cases: pattern equals the whole text; one-character texts.
-- **The empty pattern**: `(funcall search-fn "" "abc")` is `(0 1 2 3)`, and
-  with an empty text it is `(0)`.
-- Case-sensitivity: `"DOG"` doesn't match `"the dog sat"`.
-- **Non-ASCII**: `"λx"` in `"a λλx λx"` is at `(3 6)`; `"é"` in `"café"` is
-  at `(3)`; `"日本"` in `"日本日本"` is at `(0 2)`. (SBCL reads source
+
+- *The empty pattern*: ~(funcall search-fn "" "abc")~ is ~(0 1 2 3)~, and
+  with an empty text it is ~(0)~.
+
+- Case-sensitivity: ~"DOG"~ doesn't match ~"the dog sat"~.
+
+- *Non-ASCII*: ~"λx"~ in ~"a λλx λx"~ is at ~(3 6)~; ~"é"~ in ~"café"~ is
+  at ~(3)~; ~"日本"~ in ~"日本日本"~ is at ~(0 2)~. (SBCL reads source
   files as UTF-8 by default, so these literals are fine.)
-- **A reference to compare against.** The most important test: write the
-  slow, obviously correct answer using CL's own `string=`, and compare
+
+- *A reference to compare against.* The most important test: write the
+  slow, obviously correct answer using CL's own ~string=~, and compare
   random inputs. A small alphabet makes matches likely.
 
-  ```lisp
+  #+begin_src lisp
   (defun reference-search (pattern text)
     "The slow, obviously correct answer, built on CL's STRING=."
     (loop for start from 0 to (- (length text) (length pattern))
@@ -325,35 +322,32 @@ and more of the same shape:
           (for-each-searcher (search-fn)
             (is (equal (reference-search pattern text)
                        (funcall search-fn pattern text))))))))
-  ```
+  #+end_src
 
-  (`reference-search` is itself a naive search. That's the point: it's
+  (~reference-search~ is itself a naive search. That's the point: it's
   short enough to trust. When a fast search disagrees with it, the fast
   one is wrong.)
 
-### Implement
-
-`naive-search` in `src/strings.lisp`: for each start index from 0 through
-`(- (length text) (length pattern))`, collect the index if all the
-characters match. `loop` with `when ... collect` and a nested `loop` using
-`always` does it in a few lines. Note what happens when the pattern is
+*** Implement
+~naive-search~ in ~src/strings.lisp~: for each start index from 0 through
+~(- (length text) (length pattern))~, collect the index if all the
+characters match. ~loop~ with ~when ... collect~ and a nested ~loop~ using
+~always~ does it in a few lines. Note what happens when the pattern is
 longer than the text: the upper bound is negative, so the loop does zero
-iterations, and the result is `NIL` for free. And the empty pattern: an
-`always` over zero characters is true, so every index matches. Use plain
-`char` for now, and no declarations.
+iterations, and the result is ~NIL~ for free. And the empty pattern: an
+~always~ over zero characters is true, so every index matches. Use plain
+~char~ for now, and no declarations.
 
-**Checkpoint:** the tests pass with `*searchers*` as `'(naive-search)`.
+*Checkpoint:* the tests pass with ~*searchers*~ as ~'(naive-search)~.
 
----
+--------------
 
-## Part 2: Knuth-Morris-Pratt
-
-### Tests first
-
-Add `kmp-search` to `*searchers*` and recompile the `defparameter`. The
+** Part 2: Knuth-Morris-Pratt
+*** Tests first
+Add ~kmp-search~ to ~*searchers*~ and recompile the ~defparameter~. The
 shared tests now fail for KMP. Then test the table directly:
 
-```lisp
+#+begin_src lisp
 (test kmp-prefix-table-known-answers
   (is (equalp #() (kmp-prefix-table "")))
   (is (equalp #(0) (kmp-prefix-table "a")))
@@ -361,49 +355,46 @@ shared tests now fail for KMP. Then test the table directly:
   (is (equalp #(0 1 2 3) (kmp-prefix-table "aaaa")))
   (is (equalp #(0 0 1 2 0 1 2 3 4) (kmp-prefix-table "ABABCABAB")))
   (is (equalp #(0 0 1 0 1 2 3) (kmp-prefix-table "abacaba"))))
-```
+#+end_src
 
-(`equalp` compares vectors element by element, whatever their element
-type, so `#(0 1)` equals a specialized array of fixnums.) And test the
-table against its *definition*: for random patterns, for each index
-`end`, find the longest proper prefix of `pattern[0..end]` that is also a
-suffix of it by trying lengths from `end` down to 1 with `string=` and
-its `:end1`, `:start2`, `:end2` arguments, and compare with what the table
+(~equalp~ compares vectors element by element, whatever their element
+type, so ~#(0 1)~ equals a specialized array of fixnums.) And test the
+table against its /definition/: for random patterns, for each index
+~end~, find the longest proper prefix of ~pattern[0..end]~ that is also a
+suffix of it by trying lengths from ~end~ down to 1 with ~string=~ and
+its ~:end1~, ~:start2~, ~:end2~ arguments, and compare with what the table
 holds. It's a brute-force oracle for the clever table.
 
-### Implement
+*** Implement
+~kmp-prefix-table~: a ~make-array~ of ~m~ zeros (~:element-type 'fixnum~
+makes it a specialized array of small integers), a ~k~ starting at 0, and
+a loop over ~i~ from 1 below ~m~. For each ~i~: while ~k~ is positive and
+~pattern[i]~ differs from ~pattern[k]~, set ~k~ to ~table[k-1]~; if they
+now match, increment ~k~; store ~k~ at ~table[i]~.
 
-`kmp-prefix-table`: a `make-array` of `m` zeros (`:element-type 'fixnum`
-makes it a specialized array of small integers), a `k` starting at 0, and
-a loop over `i` from 1 below `m`. For each `i`: while `k` is positive and
-`pattern[i]` differs from `pattern[k]`, set `k` to `table[k-1]`; if they
-now match, increment `k`; store `k` at `table[i]`.
-
-`kmp-search`: handle the empty pattern first (every index 0 to `n`);
+~kmp-search~: handle the empty pattern first (every index 0 to ~n~);
 otherwise build the table and run the loop described in Concepts. Use
-`push` for matches and `nreverse` at the end. After recording a match,
-fall back one step so overlapping matches are found: `aa` in `aaaa` must
-give `(0 1 2)`.
+~push~ for matches and ~nreverse~ at the end. After recording a match,
+fall back one step so overlapping matches are found: ~aa~ in ~aaaa~ must
+give ~(0 1 2)~.
 
-If a test fails, don't stare at the algorithm. Take the *smallest* failing
-input (`(kmp-search "aa" "aaaa")`), and `trace` `kmp-prefix-table` or step
+If a test fails, don't stare at the algorithm. Take the /smallest/ failing
+input (~(kmp-search "aa" "aaaa")~), and ~trace~ ~kmp-prefix-table~ or step
 through by hand with the table in front of you.
 
-**Checkpoint:** all tests pass with `kmp-search` in the list.
+*Checkpoint:* all tests pass with ~kmp-search~ in the list.
 
----
+--------------
 
-## Part 3: Rabin-Karp
-
-### Tests first
-
-Add `rabin-karp-search` to `*searchers*`. Then the part specific to this
-algorithm: hash *collisions*. With a huge modulus they almost never
+** Part 3: Rabin-Karp
+*** Tests first
+Add ~rabin-karp-search~ to ~*searchers*~. Then the part specific to this
+algorithm: hash /collisions/. With a huge modulus they almost never
 happen, so the check "compare characters when the hashes match" is never
-exercised. With a **tiny** modulus nearly every window collides with the
-pattern, so correctness rests *entirely* on that check:
+exercised. With a *tiny* modulus nearly every window collides with the
+pattern, so correctness rests /entirely/ on that check:
 
-```lisp
+#+begin_src lisp
 (test rabin-karp-survives-hash-collisions
   ;; With a tiny modulus almost every window collides with the pattern, so
   ;; the character-by-character check is what keeps the answer right.
@@ -414,56 +405,53 @@ pattern, so correctness rests *entirely* on that check:
               (text (random-text (random 40) "abc")))
           (is (equal (reference-search pattern text)
                      (rabin-karp-search pattern text :modulus modulus))))))))
-```
+#+end_src
 
-(That's why the function has a `:modulus` keyword: so a test can turn the
+(That's why the function has a ~:modulus~ keyword: so a test can turn the
 hash into a bad one on purpose. With modulus 1, every hash is 0.) Also:
 
-- A modulus of 0 `signals type-error` (that's what `check-type` signals).
-- A long text of 5000 `z`s with a single `a` at index 4990: `"az"` is found
-  at `(4990)` and `"za"` at `(4989)`. This catches rolling-update bugs
+- A modulus of 0 ~signals type-error~ (that's what ~check-type~ signals).
+- A long text of 5000 ~z~​s with a single ~a~ at index 4990: ~"az"~ is found
+  at ~(4990)~ and ~"za"~ at ~(4989)~. This catches rolling-update bugs
   that only show up after many steps.
 
-### Implement
-
-1. Handle the empty pattern (all indices) and `m > n` (`NIL`) first.
-2. Compute `high`, base to the power `m - 1`, modulo `modulus`, by
-   repeated multiplication. (You can use `expt` and `mod` on the result;
+*** Implement
+1. Handle the empty pattern (all indices) and ~m > n~ (~NIL~) first.
+2. Compute ~high~, base to the power ~m - 1~, modulo ~modulus~, by
+   repeated multiplication. (You can use ~expt~ and ~mod~ on the result;
    but the loop keeps numbers small.)
 3. Compute the hash of the pattern and of the first window with the same
-   loop: `(mod (+ (* hash base) (char-code c)) modulus)` for each
+   loop: ~(mod (+ (* hash base) (char-code c)) modulus)~ for each
    character. Use base 256.
-4. For each start index: if the window hash equals the pattern hash **and**
+4. For each start index: if the window hash equals the pattern hash *and*
    the characters really match, collect the index. Then, unless this was
    the last window, roll the hash: subtract the leaving character's
-   contribution (`(char-code out)` times `high`), multiply by the base, add
-   the entering character, take `mod`.
+   contribution (~(char-code out)~ times ~high~), multiply by the base, add
+   the entering character, take ~mod~.
 
-Because `(mod x m)` is never negative, you don't need to special-case the
+Because ~(mod x m)~ is never negative, you don't need to special-case the
 subtraction going below zero.
 
 You need a "do the characters really match at this position" helper in two
 places (naive search and Rabin-Karp's confirmation). Pull it out into one
-small internal function, `match-at-p`, and use it in both. You'll also want
+small internal function, ~match-at-p~, and use it in both. You'll also want
 a small helper for "the list of all indices", used by the empty-pattern
 case in both KMP and Rabin-Karp.
 
-**Checkpoint:** all search tests pass with all three searchers in the list.
+*Checkpoint:* all search tests pass with all three searchers in the list.
 
----
+--------------
 
-## Part 4: Types, and measuring them
-
-Everything so far uses plain `char` with no declarations. It works. Now
+** Part 4: Types, and measuring them
+Everything so far uses plain ~char~ with no declarations. It works. Now
 see what that costs.
 
-### Benchmark harness
+*** Benchmark harness
+Do this at the REPL (in ~DS-ALGO/TESTS~; scratch work, not a file). It's
+the worst case for naive search: a long text of ~a~​s with one ~b~ in the
+middle, and a pattern of many ~a~​s ending in ~b~.
 
-Do this at the REPL (in `DS-ALGO/TESTS`; scratch work, not a file). It's
-the worst case for naive search: a long text of `a`s with one `b` in the
-middle, and a pattern of many `a`s ending in `b`.
-
-```lisp
+#+begin_src lisp
 (defparameter *text*
   (let ((s (make-string 1000000 :initial-element #\a)))
     (setf (char s 500000) #\b)
@@ -474,44 +462,43 @@ middle, and a pattern of many `a`s ending in `b`.
 (time (naive-search *pattern* *text*))
 (time (kmp-search *pattern* *text*))
 (time (rabin-karp-search *pattern* *text*))
-```
+#+end_src
 
-Each returns `(499700)`: the pattern ends at the `b`. Look at the
-`Evaluation took` block: *real time*, *bytes consed*, and cycles. On the
-machine this lesson was written on, with the undeclared `char` code:
+Each returns ~(499700)~: the pattern ends at the ~b~. Look at the
+~Evaluation took~ block: /real time/, /bytes consed/, and cycles. On the
+machine this lesson was written on, with the undeclared ~char~ code:
 
-| Search | Time |
-|--------|------|
-| naive | about 0.85 seconds |
-| KMP | about 12 milliseconds |
-| Rabin-Karp | about 9 milliseconds |
+| Search     | Time                  |
+|------------+-----------------------|
+| naive      | about 0.85 seconds    |
+| KMP        | about 12 milliseconds |
+| Rabin-Karp | about 9 milliseconds  |
 
 Your numbers will differ, but the ratios should be recognizable: naive does
 about 300 comparisons for nearly every one of the million alignments
 (roughly 300 million), KMP looks at each text character about once.
 
-**Benchmarking cautions.**
+*Benchmarking cautions.*
 
-- Run each `time` form two or three times and ignore the first: caches
+- Run each ~time~ form two or three times and ignore the first: caches
   and the garbage collector make a single run noisy.
 - Trust ratios, not absolute numbers.
 - Make the measured work big enough (this one takes about a second) that a
   few milliseconds of noise doesn't matter. For something fast, wrap it in
-  `(dotimes (i 100) ...)`.
+  ~(dotimes (i 100) ...)~.
 - A function that finishes in "0.000 seconds" has told you nothing.
-- On ordinary text with *no* long partial matches the naive search is not
+- On ordinary text with /no/ long partial matches the naive search is not
   slow at all. Try 5 million characters of random lowercase text and the
-  pattern `"needle"`: on the lesson's machine all three searchers finished
+  pattern ~"needle"~: on the lesson's machine all three searchers finished
   in under 40 milliseconds, and the naive search (about 18 ms) beat
   Rabin-Karp (about 38 ms). The worst case matters when the data is
   adversarial or repetitive, not on average.
 
-### Test first: any string in, any string out
-
+*** Test first: any string in, any string out
 Before declaring anything, add a test that the searchers accept every
 kind of string. It passes today; it is a guard for the next step.
 
-```lisp
+#+begin_src lisp
 (test search-accepts-any-kind-of-string
   (let ((base (coerce "the dog sat" 'simple-base-string))
         (fancy (make-array 11 :element-type 'character :adjustable t
@@ -522,152 +509,143 @@ kind of string. It passes today; it is a guard for the next step.
       (is (equal '(4) (funcall search-fn "dog" fancy)))
       (is (equal '(4) (funcall search-fn (coerce "dog" 'simple-base-string)
                                fancy))))))
-```
+#+end_src
 
-`simple-base-string` is the compact string type for characters up to code
-127; `fancy` is adjustable with a fill pointer, so it is *not* simple.
+~simple-base-string~ is the compact string type for characters up to code
+127; ~fancy~ is adjustable with a fill pointer, so it is /not/ simple.
 
-### Declare, and watch it break
+*** Declare, and watch it break
+1. In ~naive-search~, add ~(declare (simple-string pattern text))~ at the
+   top of the function body. Recompile it and run ~(run! 'strings-suite)~.
+   ~search-accepts-any-kind-of-string~ fails in the debugger:
 
-1. In `naive-search`, add `(declare (simple-string pattern text))` at the
-   top of the function body. Recompile it and run `(run! 'strings-suite)`.
-   `search-accepts-any-kind-of-string` fails in the debugger:
-
-   ```
+   #+begin_example
    The value
      "the dog sat"
    is not of type
      SIMPLE-STRING
    when binding TEXT
-   ```
+   #+end_example
 
-2. **Use the debugger.** In the `*sldb*` buffer, find the frame for
-   `NAIVE-SEARCH`, press `t` to show its locals (`PATTERN`, `TEXT`), and
-   `e` to evaluate `(list (simple-string-p text) (type-of text) (length
-   text))` in that frame. You'll see `NIL`, `(VECTOR CHARACTER 11)` and
-   `11`: a string with a fill pointer. The compiler believed your promise,
-   and you broke it. Abort with `a`.
+2. *Use the debugger.* In the ~*sldb*~ buffer, find the frame for
+   ~NAIVE-SEARCH~, press ~t~ to show its locals (~PATTERN~, ~TEXT~), and
+   ~e~ to evaluate ~(list (simple-string-p text) (type-of text) (length text))~ in that frame. You'll see ~NIL~, ~(VECTOR CHARACTER 11)~ and
+   ~11~: a string with a fill pointer. The compiler believed your promise,
+   and you broke it. Abort with ~a~.
+
 3. Fix it by converting at the door: bind new local variables
-   `pattern` and `text` to the `coerce` of the arguments to
-   `'simple-string`, and put the `declare` on *those*. For a string that
-   is already simple, `coerce` returns the same object; there's no copying
+   ~pattern~ and ~text~ to the ~coerce~ of the arguments to
+   ~'simple-string~, and put the ~declare~ on /those/. For a string that
+   is already simple, ~coerce~ returns the same object; there's no copying
    on the usual path.
-4. Replace `char` with `schar` on the declared strings. Do the same to
-   `kmp-prefix-table`, `kmp-search`, and `rabin-karp-search`, and to your
-   `match-at-p` helper (declare its arguments, plus `(fixnum start)`;
-   `declare` goes right after the docstring). Declare `m` and `n` (the
-   lengths) and `k` as `fixnum` where you've named them.
 
-   One edge to know: `kmp-prefix-table` is exported, so it also takes any
+4. Replace ~char~ with ~schar~ on the declared strings. Do the same to
+   ~kmp-prefix-table~, ~kmp-search~, and ~rabin-karp-search~, and to your
+   ~match-at-p~ helper (declare its arguments, plus ~(fixnum start)~;
+   ~declare~ goes right after the docstring). Declare ~m~ and ~n~ (the
+   lengths) and ~k~ as ~fixnum~ where you've named them.
+
+   One edge to know: ~kmp-prefix-table~ is exported, so it also takes any
    string and coerces.
 
 5. Rerun the benchmark. On the machine this lesson was written on:
 
-   | Search | Undeclared `char` | Declared `simple-string` and `schar` |
-   |--------|---------|---------|
-   | naive | about 0.85 s | about 0.27 s |
-   | KMP | about 12 ms | about 3 ms |
-   | Rabin-Karp | about 9 ms | about 8 ms |
+   | Search     | Undeclared ~char~ | Declared ~simple-string~ and ~schar~ |
+   |------------+-------------------+--------------------------------------|
+   | naive      | about 0.85 s      | about 0.27 s                         |
+   | KMP        | about 12 ms       | about 3 ms                           |
+   | Rabin-Karp | about 9 ms        | about 8 ms                           |
 
-   The naive and KMP searches got about **three to four times faster** from
+   The naive and KMP searches got about *three to four times faster* from
    the declarations alone: that's the difference between a generic lookup
    (find out the string's kind, then fetch) and a direct memory read.
-   Rabin-Karp barely moved: its time is dominated by arithmetic and `mod`,
-   not by character fetches. (If you wrote `aref` instead of `char` in the
+   Rabin-Karp barely moved: its time is dominated by arithmetic and ~mod~,
+   not by character fetches. (If you wrote ~aref~ instead of ~char~ in the
    undeclared version, the naive search takes about 1.5 s: the fully
    generic path is slower still.)
 
-6. **`char` versus `schar`, honestly.** Change one `schar` back to `char`
-   in `match-at-p`, rerun the benchmark. Is there any difference? There
-   shouldn't be: once the compiler knows the argument is a `simple-string`,
-   `char`, `schar` and `aref` all compile to the same instruction. The
+6. *~char~ versus ~schar~, honestly.* Change one ~schar~ back to ~char~
+   in ~match-at-p~, rerun the benchmark. Is there any difference? There
+   shouldn't be: once the compiler knows the argument is a ~simple-string~,
+   ~char~, ~schar~ and ~aref~ all compile to the same instruction. The
    win is the type information, not the function you pick.
 
-**Checkpoint:** `(run! 'strings-suite)` is green with the declarations,
+*Checkpoint:* ~(run! 'strings-suite)~ is green with the declarations,
 and the benchmark shows what they bought you.
 
----
+--------------
 
-## Part 5: Prove it from files
+** Part 5: Prove it from files
+~make test~ in a fresh image. Your REPL has been used for benchmarking and
+~defparameter~​s of text; none of that lives in the project.
 
-`make test` in a fresh image. Your REPL has been used for benchmarking and
-`defparameter`s of text; none of that lives in the project.
+--------------
 
----
-
-## Going further
-
-- **Count only.** Write `(count-matches pattern text)` with KMP that never
-  builds the list. How does the benchmark change? (Hint: `consed` in the
-  `time` output.)
-- **Case-insensitive search.** Add `&key (test #'char=)` to the three
-  searchers, and compare with `char-equal`. What does this do to your
-  `schar`/`fixnum` speed? Is there a faster way (such as a case-folded copy
+** Going further
+- *Count only.* Write ~(count-matches pattern text)~ with KMP that never
+  builds the list. How does the benchmark change? (Hint: ~consed~ in the
+  ~time~ output.)
+- *Case-insensitive search.* Add ~&key (test #'char=)~ to the three
+  searchers, and compare with ~char-equal~. What does this do to your
+  ~schar~ / ~fixnum~ speed? Is there a faster way (such as a case-folded copy
   of both strings)?
-- **Z-algorithm.** Another linear-time method, built on an array of "how
+- *Z-algorithm.* Another linear-time method, built on an array of "how
   long is the longest match with the pattern's prefix starting here". Test
-  it with `*searchers*`: that's the payoff for writing the tests once.
-- **Boyer-Moore-Horspool.** Compare from the *end* of the pattern, and skip
+  it with ~*searchers*~: that's the payoff for writing the tests once.
+- *Boyer-Moore-Horspool.* Compare from the /end/ of the pattern, and skip
   ahead using a table of the last position of each character. On English
   text it often beats KMP. Which characters should the table cover, with
   Unicode strings?
-- **Many patterns at once.** Rabin-Karp's strength. Search for a whole list
+- *Many patterns at once.* Rabin-Karp's strength. Search for a whole list
   of equal-length patterns with one pass: put their hashes in a hash
   table. Or build the Topic 10 trie of the patterns and slide it along
   the text (the first step toward the Aho-Corasick automaton).
-- **Check your `consed` bytes.** `time` reports memory use. Which of your
+- *Check your ~consed~ bytes.* ~time~ reports memory use. Which of your
   three allocates the most, and where?
 
-## Definition of done
-
-- [ ] `strings.lisp` is in `ds-algo.asd`, and all four names are exported
-      under `;; string search`.
+** Definition of done
+- [ ] ~strings.lisp~ is in ~ds-algo.asd~, and all four names are exported
+  under ~;; string search~.
 - [ ] One shared test list runs every test against all three searchers.
 - [ ] Tests cover: one match, no match, overlapping matches, the empty
-      pattern, empty text, a pattern longer than the text, the whole text,
-      case, non-ASCII, base strings and non-simple strings, a random
-      comparison with `reference-search`, the prefix table against its
-      definition, and Rabin-Karp with tiny moduli.
-- [ ] Declarations are on `simple-string` copies made by `coerce`, and
-      `search-accepts-any-kind-of-string` still passes.
+  pattern, empty text, a pattern longer than the text, the whole text,
+  case, non-ASCII, base strings and non-simple strings, a random
+  comparison with ~reference-search~, the prefix table against its
+  definition, and Rabin-Karp with tiny moduli.
+- [ ] Declarations are on ~simple-string~ copies made by ~coerce~, and
+  ~search-accepts-any-kind-of-string~ still passes.
 - [ ] You ran the benchmark before and after the declarations.
 - [ ] Every exported function has a docstring.
-- [ ] `make test` passes in a fresh image.
+- [ ] ~make test~ passes in a fresh image.
 - [ ] One commit.
 
-## Solutions
-
+** Solutions
 Try first. These are one way to do it, not the only one.
 
-<details><summary><code>src/package.lisp</code> export lines</summary>
-
-```lisp
+*** ~src/package.lisp~ export lines
+#+begin_src lisp
    ;; string search
    #:naive-search
    #:kmp-search
    #:rabin-karp-search
    #:kmp-prefix-table
-```
-</details>
+#+end_src
 
-<details><summary><code>ds-algo.asd</code> lines</summary>
+*** ~ds-algo.asd~ lines
+In the ~ds-algo~ system, after ~"memo"~:
 
-In the `ds-algo` system, after `"memo"`:
-
-```lisp
+#+begin_src lisp
                (:file "strings")
-```
+#+end_src
 
-In `ds-algo/tests`, after `"memo-tests"`:
+In ~ds-algo/tests~, after ~"memo-tests"~:
 
-```lisp
+#+begin_src lisp
                (:file "strings-tests")
-```
-</details>
+#+end_src
 
-<details><summary><code>src/strings.lisp</code> (the final, declared version)</summary>
-
-```lisp
+*** ~src/strings.lisp~ (the final, declared version)
+#+begin_src lisp
 ;;;; strings.lisp --- substring search: naive, Knuth-Morris-Pratt, Rabin-Karp
 
 (in-package :ds-algo)
@@ -785,27 +763,25 @@ hash modulus; smaller values mean more false alarms but the same answer."
                                   (char-code (schar text (+ start m))))
                                modulus))))
          (nreverse matches))))))
-```
+#+end_src
 
 Notes:
 
-- Each public function begins by `coerce`-ing its string arguments to
-  `simple-string` and rebinding the same names; the `declare` then applies
-  to the new bindings. For the common case (already simple) `coerce`
+- Each public function begins by ~coerce~-ing its string arguments to
+  ~simple-string~ and rebinding the same names; the ~declare~ then applies
+  to the new bindings. For the common case (already simple) ~coerce~
   returns its argument.
-- `kmp-search`'s `(setf k (aref table (1- k)))` after a full match is what
+- ~kmp-search~'s ~(setf k (aref table (1- k)))~ after a full match is what
   finds overlapping matches.
-- `rabin-karp-search` uses `(mod ...)` after each multiply-and-add, so
+- ~rabin-karp-search~ uses ~(mod ...)~ after each multiply-and-add, so
   intermediate values stay far below the fixnum limit. The
-  `(- window-hash (* (char-code ...) high))` can be negative; `mod` brings
-  it back to `[0, modulus)`.
-- `match-at-p` is the only place the characters are compared in naive
+  ~(- window-hash (* (char-code ...) high))~ can be negative; ~mod~ brings
+  it back to ~[0, modulus)~.
+- ~match-at-p~ is the only place the characters are compared in naive
   search and in Rabin-Karp's confirmation step.
-</details>
 
-<details><summary><code>tests/strings-tests.lisp</code></summary>
-
-```lisp
+*** ~tests/strings-tests.lisp~
+#+begin_src lisp
 ;;;; strings-tests.lisp --- tests for substring search
 
 (in-package :ds-algo/tests)
@@ -955,11 +931,9 @@ same list of start indices.")
     (setf (char text 4990) #\a)
     (is (equal '(4990) (rabin-karp-search "az" text)))
     (is (equal '(4989) (rabin-karp-search "za" text)))))
-```
-</details>
+#+end_src
 
-## Next
-
-[Topic 16: the iteration protocol](topic-16-iteration-protocol.md): one set
+** Next
+[[file:topic-16-iteration-protocol.org][Topic 16: the iteration protocol]]: one set
 of generic functions that works over every container you've built. (Not
 written yet.)

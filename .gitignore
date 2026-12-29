@@ -5,3 +5,6 @@
 # Emacs auto-save and lock files
 \#*\#
 .#*
+
+# Generated Info manual (make info)
+/build/

@@ -3,9 +3,9 @@
 Data structures and algorithms in Common Lisp, written test-first as a way
 to relearn the language.
 
-**Start with [docs/introduction.md](docs/introduction.md)**, then work
+**Start with [docs/introduction.org](docs/introduction.org)**, then work
 through the lessons in `docs/`, beginning with
-[Topic 0](docs/topic-00-build-and-debug.md). [PLAN.md](PLAN.md) records
+[Topic 0](docs/topic-00-build-and-debug.org). [PLAN.md](PLAN.md) records
 the toolchain decisions and the full curriculum.
 
 ## Requirements
@@ -38,10 +38,35 @@ or, while working on one topic:
 (fiveam:run! 'ds-algo/tests::stack-suite)
 ```
 
+## Reading the lessons in Emacs
+
+The lessons are Org files, and they also build into one Info manual. This
+needs Emacs and `makeinfo` (from the `texinfo` package).
+
+```sh
+make info        # build build/info/ds-algo.info
+make info-open   # build it and show it in the running Emacs
+```
+
+`make info-open` needs the Emacs server (`M-x server-start`). To list the
+manual in the `C-h i` menu, add this to your init file, with the path to
+your copy of the project:
+
+```elisp
+(with-eval-after-load 'info
+  (add-to-list 'Info-additional-directory-list
+               "/path/to/lisp-ds-algo/build/info"))
+```
+
+To add a lesson, create `docs/topic-NN-name.org`, give its top heading a
+`CUSTOM_ID` equal to the file name without `.org`, and add an `#+INCLUDE`
+line to `docs/manual.org`.
+
 ## Layout
 
 ```
 ds-algo.asd        system definitions (library + tests)
+docs/              the lessons (Org) and the Info manual's master file
 src/package.lisp   the DS-ALGO package and its exports
 src/<topic>.lisp   one file per data structure / algorithm
 tests/             FiveAM suites, one file per topic, mirroring src/

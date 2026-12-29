@@ -203,7 +203,7 @@ in the REPL makes every `C-c C-c` on a `test` form run it immediately.
 
 ## Phase 4: Curriculum
 
-> The lessons in [`docs/`](docs/introduction.md) are now the source of
+> The lessons in [`docs/`](docs/introduction.org) are now the source of
 > truth for the curriculum. The table below is the original plan; the
 > written lessons refined some topics (for example, conditions start in
 > Topic 2, and Topic 13 introduces a second package).
@@ -212,7 +212,7 @@ Ordered so each topic also introduces a new piece of the language.
 
 | #  | Topic                                   | Lisp concepts practiced |
 |----|-----------------------------------------|-------------------------|
-| 0  | Build system and debugger ([lesson](docs/topic-00-build-and-debug.md)) | ASDF, packages/exports, FiveAM, SLIME debugger and restarts |
+| 0  | Build system and debugger ([lesson](docs/topic-00-build-and-debug.org)) | ASDF, packages/exports, FiveAM, SLIME debugger and restarts |
 | 1  | List utilities (reverse, flatten, my-mapcar, folds) | recursion, `cons`/`car`/`cdr`, tail calls, `labels` |
 | 2  | Stack and queue                         | `defstruct`, closures, `push`/`pop`, setf places |
 | 3  | Dynamic array                           | `make-array` with `:adjustable`/`:fill-pointer`, `vector-push-extend` |

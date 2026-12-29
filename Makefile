@@ -3,6 +3,11 @@
 # Development:
 #   make test       Run the full FiveAM suite in a fresh SBCL (the default)
 #
+# Documentation:
+#   make info       Build the lessons into an Info manual, build/info/ds-algo.info
+#   make info-open  Build it, then show it in the running Emacs (needs its server)
+#   make clean      Remove build/
+#
 # Environment setup (safe to re-run; each step skips work already done):
 #   make setup      Install everything below
 #   make quicklisp  Install Quicklisp into ~/quicklisp and hook it into ~/.sbclrc
@@ -34,9 +39,13 @@ HS_DROP  := /root/tmp/HyperSpec-7-0.tar.gz
 # results don't depend on personal init files.
 SBCL_QL := sbcl --noinform --non-interactive --no-userinit --load $(QL_SETUP)
 
+INFO_DIR  := $(CURDIR)/build/info
+INFO_FILE := $(INFO_DIR)/ds-algo.info
+INFO_SRC  := $(wildcard docs/*.org) docs/build-info.el
+
 .DEFAULT_GOAL := test
 
-.PHONY: test setup quicklisp fiveam registry hyperspec doctor check-sbcl check-debian-cl
+.PHONY: test info info-open clean check-info-tools setup quicklisp fiveam registry hyperspec doctor check-sbcl check-debian-cl
 
 # Fresh image every run, so nothing left over in a SLIME session can make a
 # test pass. The project directory is added to ASDF's search path directly,
@@ -46,6 +55,30 @@ test: $(QL_SETUP)
 	  --eval '(push #p"$(CURDIR)/" asdf:*central-registry*)' \
 	  --eval '(ql:quickload :ds-algo/tests :silent t)' \
 	  --eval '(uiop:quit (if (fiveam:run! (uiop:find-symbol* :all-tests :ds-algo/tests)) 0 1))'
+
+info: $(INFO_FILE)
+
+# install-info writes $(INFO_DIR)/dir, the menu Emacs merges into C-h i.
+$(INFO_FILE): $(INFO_SRC) | check-info-tools
+	@mkdir -p $(INFO_DIR)
+	@emacs -Q --batch -l docs/build-info.el \
+	  -f ds-algo-export-texinfo $(INFO_DIR)/ds-algo.texi
+	@makeinfo --no-split -o $@ $(INFO_DIR)/ds-algo.texi
+	@install-info $@ $(INFO_DIR)/dir
+	@echo "Built $@"
+
+info-open: info
+	@emacsclient -e '(info "$(INFO_FILE)")' >/dev/null || \
+	  { echo "No Emacs server. Run M-x server-start, or open this file with C-u C-h i:"; \
+	    echo "  $(INFO_FILE)"; exit 1; }
+
+clean:
+	rm -rf build
+
+check-info-tools:
+	@command -v emacs >/dev/null || { echo "emacs not found"; exit 1; }
+	@command -v makeinfo >/dev/null || { echo "makeinfo not found: sudo apt install texinfo"; exit 1; }
+	@command -v install-info >/dev/null || { echo "install-info not found: sudo apt install install-info"; exit 1; }
 
 setup: check-sbcl check-debian-cl quicklisp fiveam registry hyperspec
 	@echo "Setup complete."
@@ -112,4 +145,7 @@ doctor:
 	[ -n "$$v" ] && ok fiveam "$$v" || bad fiveam "make fiveam"; \
 	[ -f $(REGISTRY_CONF) ] && ok registry $(REGISTRY_CONF) || bad registry "make registry"; \
 	[ -f $(HS_INDEX) ] && ok hyperspec /usr/share/doc/hyperspec/ || bad hyperspec "make hyperspec"; \
+	command -v emacs >/dev/null && ok emacs "$$(emacs --version | head -1)" || bad emacs "needed by make info"; \
+	command -v makeinfo >/dev/null && ok makeinfo "$$(makeinfo --version | head -1)" || bad makeinfo "sudo apt install texinfo"; \
+	command -v install-info >/dev/null && ok install-info "$$(command -v install-info)" || bad install-info "sudo apt install install-info"; \
 	$(MAKE) --no-print-directory check-debian-cl >/dev/null 2>&1 && ok debian-cl "no conflicting cl-* packages" || bad debian-cl "run: make check-debian-cl"
