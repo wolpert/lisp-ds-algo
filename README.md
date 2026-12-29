@@ -8,6 +8,22 @@ through the lessons in `docs/`, beginning with
 [Topic 0](docs/topic-00-build-and-debug.org). [PLAN.md](PLAN.md) records
 the toolchain decisions and the full curriculum.
 
+## Getting started
+
+This repository is the course: the lessons and the starter code. You do
+the exercises in a workspace of your own, in a separate git repository, so
+your work never mixes with the course and `git pull` here can bring in new
+lessons without touching it.
+
+```sh
+make setup                    # install what you need (see below)
+make start DIR=~/my-ds-algo   # create your workspace
+```
+
+`make start` copies `starter/` into the new directory, makes a first
+commit there, and tells ASDF to load `ds-algo` from it. If you keep several
+workspaces, run `make registry` in the one you want SLIME to use.
+
 ## Requirements
 
 SBCL, Quicklisp, FiveAM, and (optionally) the local HyperSpec.
@@ -19,7 +35,7 @@ make doctor   # report what's installed, change nothing
 
 ## Running the tests
 
-From the shell, in a fresh SBCL image:
+In your workspace, from the shell, in a fresh SBCL image:
 
 ```sh
 make test
@@ -65,13 +81,25 @@ line to `docs/manual.org`.
 ## Layout
 
 ```
+docs/      the lessons (Org) and the Info manual's master file
+starter/   the starter code that `make start` copies
+Makefile   setup, make start, and the Info manual
+```
+
+A workspace looks like this:
+
+```
 ds-algo.asd        system definitions (library + tests)
-docs/              the lessons (Org) and the Info manual's master file
 src/package.lisp   the DS-ALGO package and its exports
 src/<topic>.lisp   one file per data structure / algorithm
 tests/             FiveAM suites, one file per topic, mirroring src/
+Makefile           make test, make registry
 ```
 
-Adding a topic: create `src/<topic>.lisp` and `tests/<topic>-tests.lisp`,
-add both to `ds-algo.asd`, export the public symbols in
-`src/package.lisp`, and give the test file a suite `:in all-tests`.
+`make test` in this repository checks that the starter code passes. Keep
+`starter/` as a learner should first see it; solutions belong in the lessons.
+
+Adding a topic to your workspace: create `src/<topic>.lisp` and
+`tests/<topic>-tests.lisp`, add both to `ds-algo.asd`, export the public
+symbols in `src/package.lisp`, and give the test file a suite
+`:in all-tests`.

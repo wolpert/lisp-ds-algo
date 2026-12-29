@@ -16,8 +16,7 @@
   item)
 
 (defun stack-pop (stack)
-  "Remove and return the top item of STACK, or errors if it is empty."
-  (if (stack-empty-p stack) (error "Cannot pop from an empty stack."))
+  "Remove and return the top item of STACK, or NIL if it is empty."
   (pop (stack-items stack)))
 
 (defun stack-peek (stack)

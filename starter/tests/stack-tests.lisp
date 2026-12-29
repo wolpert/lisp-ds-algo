@@ -9,8 +9,7 @@
   (let ((s (make-stack)))
     (is (stack-empty-p s))
     (is (= 0 (stack-size s)))
-    (signals error (stack-pop s))
-    ))
+    (is (null (stack-pop s)))))
 
 (test stack-is-lifo
   (let ((s (make-stack)))

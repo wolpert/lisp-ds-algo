@@ -1602,7 +1602,7 @@ Where you take Lisp from here is up to you. Some good next steps:
   restarts, CLOS, and macros are the natural next step after Topics 6, 7 and
   14, and the later chapters build whole programs.
 - The /Common Lisp HyperSpec/ (CLHS), the language standard in hypertext. You
-  have a local copy if you ran ~make hyperspec~, and ~C-c C-d h~ opens it. Read
+  have a local copy if you ran ~make setup~, and ~C-c C-d h~ opens it. Read
   the /Concepts/ sections of chapters like Conditions and Objects, not just the
   pages for single functions.
 - The /Common Lisp Cookbook/, [[https://lispcookbook.github.io/cl-cookbook/]]:

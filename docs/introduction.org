@@ -83,8 +83,9 @@ program is stopped in the debugger, and then resuming it.
   them to ASDF. =~/.sbclrc= loads it into every SBCL you start.
 - *FiveAM* is the test framework: ~def-suite~, ~test~, ~is~, ~signals~.
 - *The Makefile* runs the tests in a /fresh/ image built only from the
-  files on disk (~make test~), and sets up the environment (~make setup~,
-  ~make doctor~).
+  files on disk (~make test~). The course has a Makefile of its own, which
+  sets up the environment (~make setup~, ~make doctor~) and creates your
+  workspace (~make start~).
 
 *** Image-based development, and why ~make test~ exists
 In most languages you edit files, then build and run from scratch. In Lisp
@@ -103,14 +104,19 @@ referee: before you commit, it proves the files alone are enough. You'll
 see this happen for real in Topic 0.
 
 ** The project layout
+There are two directories. The /course/ holds these lessons and the starter
+code; you read it but don't edit it. Your /workspace/ is a copy of the
+starter code in a git repository of its own, and it's where you write and
+commit everything. You'll create it in [[file:topic-00-build-and-debug.org][Topic 0]]. Unless a lesson says
+otherwise, every path and every ~make test~ means your workspace:
+
 #+begin_example
 ds-algo.asd              two systems: "ds-algo" and "ds-algo/tests"
 src/package.lisp         the DS-ALGO package: which names are public
 src/<topic>.lisp         the implementation for one topic
 tests/package.lisp       the DS-ALGO/TESTS package and the root suite
 tests/<topic>-tests.lisp the tests for one topic
-docs/                    these lessons
-Makefile                 make test, make info, make setup, make doctor
+Makefile                 make test, make registry
 #+end_example
 
 *Packages.* A package is a namespace for symbols. ~DS-ALGO~ holds the

@@ -7,10 +7,8 @@
   :version "0.1.0"
   :serial t
   :pathname "src/"
-  :components (
-	       (:file "package")
-               (:file "stack")
-	       )       ; add one line per new topic
+  :components ((:file "package")
+               (:file "stack"))       ; add one line per new topic
   :in-order-to ((test-op (test-op "ds-algo/tests"))))
 
 (defsystem "ds-algo/tests"

@@ -56,6 +56,9 @@ This creates `~/quicklisp/` and adds a loader to `~/.sbclrc`, so every SBCL
 
 ### 0.2 Make ASDF find this project
 
+> Superseded: `make start` now writes this entry, pointing at the learner's
+> workspace instead of this repository.
+
 Create `~/.config/common-lisp/source-registry.conf.d/50-projects.conf`:
 
 ```lisp
@@ -132,6 +135,10 @@ Notes:
 5. `C-c M-e` on a `loop` form expands it inline.
 
 ## Phase 2: Project skeleton
+
+> The code below now lives in `starter/`. Learners don't edit it there:
+> `make start DIR=...` copies it into a workspace with its own git repository,
+> and the paths in the rest of this plan refer to that workspace.
 
 ```
 lisp-ds-algo/

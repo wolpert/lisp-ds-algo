@@ -30,10 +30,24 @@ By the end you will be able to:
 3. A new function, ~stack-pop-n~, which arrives with a bug planted in it.
 
 ** Before you start
-From a shell in the project directory:
+You'll work in a directory of your own, separate from the course. From a
+shell in the course directory, set up the tools and create it. Use any
+path outside the course directory:
 
 #+begin_src sh
-make doctor   # every line should say ok
+make setup                    # installs what's missing; safe to re-run
+make start DIR=~/my-ds-algo   # creates your workspace
+make doctor                   # every line should say ok
+#+end_src
+
+~make start~ copies the starter code, puts it in a new git repository, and
+tells ASDF to load ~ds-algo~ from there. If SLIME is already running,
+restart it so it notices (~,restart-inferior-lisp~ RET at the REPL).
+
+Then change to your workspace. Everything from here on happens there:
+
+#+begin_src sh
+cd ~/my-ds-algo
 make test     # every check should pass
 #+end_src
 
@@ -42,7 +56,7 @@ If ~make test~ fails, fix that first: this lesson assumes you start green.
 --------------
 
 ** Part 1: Start the image and run the tests
-1. Open ~src/stack.lisp~ in Emacs.
+1. Open ~src/stack.lisp~ from your workspace in Emacs.
 
 2. ~M-x slime~. A REPL appears with the prompt ~CL-USER>~.
 
@@ -392,7 +406,7 @@ scratch tests. None of that is in the files, so check the files alone:
 make test
 #+end_src
 
-It must pass. Then commit: one commit for the whole topic.
+It must pass. Then commit in your workspace: one commit for the whole topic.
 
 ** Definition of done
 - [ ] ~stack-pop~ on an empty stack signals an error; the docstring says so.
